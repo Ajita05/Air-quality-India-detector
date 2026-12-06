@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Breathe Data: India’s Air, Explained</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f6f8f5;--card:#ffffff;--ink:#14201a;--mut:#5b6b62;--acc:#1f9d6b;--bad:#d9534f;--warn:#e8a33d;--line:#dfe6e0;--hero:#e3f3ea}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0e1511;--card:#16201a;--ink:#eaf3ed;--mut:#93a59a;--acc:#3ddc97;--bad:#ff7a73;--warn:#f2b95a;--line:#26342b;--hero:#12251b}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0e1511;--card:#16201a;--ink:#eaf3ed;--mut:#93a59a;--acc:#3ddc97;--bad:#ff7a73;--warn:#f2b95a;--line:#26342b;--hero:#12251b}
+html{scroll-padding-top:env(safe-area-inset-top,0px);scroll-behavior:smooth}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.55}
+.wrap{max-width:960px;margin:0 auto;padding:0 20px}
+.hero{background:linear-gradient(180deg,var(--hero),var(--bg));padding:64px 0 40px;text-align:center}
+.tag{display:inline-block;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--acc);border:1px solid var(--acc);border-radius:99px;padding:4px 12px}
+h1{font-size:clamp(2rem,6vw,3.4rem);line-height:1.1;margin:18px 0 12px}
+h1 span{color:var(--acc)}
+.sub{max-width:620px;margin:0 auto;color:var(--mut);font-size:1.1rem}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin:34px 0 0}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.stat b{display:block;font-size:2rem;color:var(--acc)}
+.stat small{color:var(--mut)}
+section{padding:36px 0}
+h2{font-size:1.6rem;margin:0 0 6px}
+.lead{color:var(--mut);margin:0 0 20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px}
+.grid{display:grid;grid-template-columns:1.3fr 1fr;gap:18px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}}
+.row{display:flex;align-items:center;gap:10px;margin:9px 0;cursor:pointer;padding:4px 6px;border-radius:10px;border:1px solid transparent;background:none;width:100%;color:inherit;font:inherit;text-align:left}
+.row:hover,.row.on{border-color:var(--acc)}
+.row .n{width:82px;font-size:.92rem}
+.bar{flex:1;height:14px;background:var(--line);border-radius:8px;position:relative;overflow:visible}
+.bar i{display:block;height:100%;border-radius:8px;transition:width .6s}
+.row .v{width:44px;text-align:right;font-variant-numeric:tabular-nums;font-size:.9rem}
+.lim{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink);opacity:.55}
+.legend{font-size:.82rem;color:var(--mut);margin-top:10px}
+.big{font-size:2.6rem;font-weight:700;margin:4px 0}
+.pill{display:inline-block;padding:3px 10px;border-radius:99px;font-size:.8rem;color:#111}
+.cig{font-size:1.5rem;letter-spacing:2px;word-break:break-all;min-height:2rem}
+.months{display:flex;align-items:flex-end;gap:6px;height:150px;margin-top:14px}
+.months div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:.7rem;color:var(--mut)}
+.months i{width:100%;border-radius:6px 6px 0 0;display:block;transition:height .6s}
+.acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+.act h3{margin:6px 0 4px;font-size:1.05rem}
+.act p{margin:0;color:var(--mut);font-size:.93rem}
+.ic{font-size:1.6rem}
+.stack{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.stack span{border:1px solid var(--line);border-radius:99px;padding:4px 12px;font-size:.85rem;color:var(--mut)}
+footer{padding:30px 0 50px;color:var(--mut);font-size:.85rem;border-top:1px solid var(--line)}
+</style>
+</head>
+<body>
+<header class="hero"><div class="wrap">
+<span class="tag">Data for good</span>
+<h1>Every breath has <span>a number</span>.</h1>
+<p class="sub">An interactive look at fine-particle air pollution (PM2.5) across Indian cities, what it means for your body, and how the seasons change the story.</p>
+<div class="stats">
+<div class="stat"><b>5 µg/m³</b><small>WHO annual guideline (2021)</small></div>
+<div class="stat"><b>40 µg/m³</b><small>India’s national annual standard (NAAQS)</small></div>
+<div class="stat"><b>~2.5 µm</b><small>PM2.5 particles are small enough to enter the bloodstream</small></div>
+</div>
+</div></header>
+
+<main class="wrap">
+<section id="explore">
+<h2>Explore your city</h2>
+<p class="lead">Tap a city. The dark marker on each bar is India’s 40 µg/m³ standard.</p>
+<div class="grid">
+<div class="card" id="list"></div>
+<div class="card">
+<div id="cname" style="color:var(--mut)"></div>
+<div class="big" id="cval"></div>
+<span class="pill" id="cband"></span>
+<p style="margin:14px 0 4px;color:var(--mut);font-size:.9rem">Roughly equals smoking this many cigarettes a day*</p>
+<div class="cig" id="cig"></div>
+<p id="cx" style="margin:6px 0 0;font-size:.95rem"></p>
+</div>
+</div>
+<p class="legend">*Rule of thumb: about 22 µg/m³ of PM2.5 over a day is comparable to one cigarette (Berkeley Earth). It is a communication aid, not a medical measure.</p>
+</section>
+
+<section id="season">
+<h2>The seasonal story</h2>
+<p class="lead">Winter inversions and crop burning push levels up; monsoon rain washes the air clean. Monthly pattern for <b id="sname"></b>.</p>
+<div class="card"><div class="months" id="months"></div></div>
+</section>
+
+<section id="act">
+<h2>What can actually help</h2>
+<p class="lead">Data is only useful if it changes something.</p>
+<div class="acts">
+<div class="card act"><div class="ic">📱</div><h3>Check before you go out</h3><p>Look at the daily AQI on the government’s SAMEER app or CPCB portal before outdoor exercise.</p></div>
+<div class="card act"><div class="ic">😷</div><h3>Use the right mask</h3><p>On high-pollution days, a well-fitted N95 or FFP2 filters fine particles. Cloth masks do not.</p></div>
+<div class="card act"><div class="ic">🚌</div><h3>Choose shared transport</h3><p>Buses, metro and cycling cut vehicle emissions, a major urban PM2.5 source.</p></div>
+<div class="card act"><div class="ic">🗳️</div><h3>Use the data</h3><p>Ask local representatives for monitoring stations and clean-air action plans in your area.</p></div>
+</div>
+</section>
+
+<section id="about">
+<h2>About this project</h2>
+<div class="card">
+<p style="margin-top:0">Built as a data-analytics portfolio project: raw monitoring data is cleaned in Python, queried in SQL, modelled for seasonal trends, and presented here as a public dashboard anyone can understand.</p>
+<div class="stack"><span>Python</span><span>pandas</span><span>SQL</span><span>scikit-learn</span><span>Power BI</span><span>JavaScript</span></div>
+<p style="margin-bottom:0;color:var(--mut);font-size:.9rem"><b>Data note:</b> the values on this page are illustrative approximations of annual and seasonal PM2.5 patterns, not official readings. For real figures, use CPCB or OpenAQ data.</p>
+</div>
+</section>
+</main>
+
+<footer><div class="wrap">Made with care for cleaner air. Replace the sample numbers with your own cleaned dataset to make this analysis yours.</div></footer>
+
+<script>
+var D=[["Delhi",98],["Kolkata",62],["Ahmedabad",55],["Mumbai",42],["Pune",38],["Hyderabad",35],["Chennai",31],["Bengaluru",28]];
+var F=[1.5,1.3,1.0,0.85,0.7,0.5,0.4,0.4,0.5,0.9,1.4,1.6];
+var M=["J","F","M","A","M","J","J","A","S","O","N","D"];
+var cur=4;
+function col(v){return v<=15?"#1f9d6b":v<=40?"#8cc63f":v<=60?"#e8a33d":"#d9534f"}
+function band(v){return v<=15?"Good":v<=40?"Within India’s standard":v<=60?"Unhealthy for sensitive groups":"Unhealthy"}
+function draw(){
+var L=document.getElementById("list");L.innerHTML="";
+D.forEach(function(d,i){
+var b=document.createElement("button");b.className="row"+(i==cur?" on":"");
+b.innerHTML='<span class="n">'+d[0]+'</span><span class="bar"><i style="width:'+Math.min(100,d[1])+'%;background:'+col(d[1])+'"></i><span class="lim" style="left:40%"></span></span><span class="v">'+d[1]+'</span>';
+b.onclick=function(){cur=i;draw()};L.appendChild(b)});
+var c=D[cur],cg=Math.round(c[1]/22*10)/10;
+document.getElementById("cname").textContent=c[0]+" · annual average PM2.5";
+document.getElementById("cval").textContent=c[1]+" µg/m³";
+var p=document.getElementById("cband");p.textContent=band(c[1]);p.style.background=col(c[1]);
+var n=Math.max(1,Math.round(cg)),s="";for(var k=0;k<n;k++)s+="🚬";
+document.getElementById("cig").textContent=s;
+document.getElementById("cx").textContent="About "+cg+" per day. That is "+(Math.round(c[1]/5*10)/10)+"× the WHO guideline.";
+document.getElementById("sname").textContent=c[0];
+var m=document.getElementById("months");m.innerHTML="";
+F.forEach(function(f,i){var v=Math.round(c[1]*f);var h=Math.min(100,v/ (c[1]*1.6)*100);
+var d=document.createElement("div");d.innerHTML='<span>'+v+'</span><i style="height:'+h+'%;background:'+col(v)+'"></i><span>'+M[i]+'</span>';m.appendChild(d)});
+}
+draw();
+</script>
+</body>
+</html>
