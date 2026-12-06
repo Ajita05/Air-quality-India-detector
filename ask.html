@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ask the Air: A RAG-powered Assistant</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f6f8f5;--card:#fff;--ink:#14201a;--mut:#5b6b62;--acc:#1f9d6b;--accink:#fff;--line:#dfe6e0;--hero:#e3f3ea}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0e1511;--card:#16201a;--ink:#eaf3ed;--mut:#93a59a;--acc:#3ddc97;--accink:#06231a;--line:#26342b;--hero:#12251b}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0e1511;--card:#16201a;--ink:#eaf3ed;--mut:#93a59a;--acc:#3ddc97;--accink:#06231a;--line:#26342b;--hero:#12251b}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.55}
+.wrap{max-width:900px;margin:0 auto;padding:0 20px}
+.hero{background:linear-gradient(180deg,var(--hero),var(--bg));padding:54px 0 26px;text-align:center}
+.tag{display:inline-block;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--acc);border:1px solid var(--acc);border-radius:99px;padding:4px 12px}
+h1{font-size:clamp(1.9rem,6vw,3rem);line-height:1.1;margin:16px 0 10px}
+h1 span{color:var(--acc)}
+.sub{max-width:600px;margin:0 auto;color:var(--mut)}
+.pipe{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:22px;font-size:.85rem}
+.pipe span{background:var(--card);border:1px solid var(--line);border-radius:99px;padding:5px 12px;color:var(--mut);transition:.3s}
+.pipe span.on{border-color:var(--acc);color:var(--ink)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;margin-bottom:16px}
+h2{font-size:1.15rem;margin:0 0 10px}
+textarea,input{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px}
+textarea{resize:vertical;min-height:70px}
+button{font:inherit;cursor:pointer}
+.go{background:var(--acc);color:var(--accink);border:0;border-radius:12px;padding:11px 22px;font-weight:600;margin-top:10px}
+.go:disabled{opacity:.5;cursor:wait}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{background:none;border:1px solid var(--line);border-radius:99px;padding:5px 12px;color:var(--mut);font-size:.85rem}
+.chip:hover{border-color:var(--acc);color:var(--ink)}
+.ans{white-space:pre-wrap;min-height:40px}
+.src{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px;font-size:.9rem}
+.src b{color:var(--acc)}
+.src .m{display:flex;justify-content:space-between;gap:10px;color:var(--mut);font-size:.8rem;margin-bottom:4px}
+.sc{height:4px;border-radius:4px;background:var(--acc);margin-top:6px}
+.mut{color:var(--mut);font-size:.88rem}
+details summary{cursor:pointer;color:var(--mut);font-size:.9rem}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:720px){.grid{grid-template-columns:1fr}}
+footer{padding:20px 0 50px;color:var(--mut);font-size:.85rem}
+</style>
+</head>
+<body>
+<header class="hero"><div class="wrap">
+<span class="tag">RAG · LLM · Data for good</span>
+<h1>Ask the <span>Air</span></h1>
+<p class="sub">Ask anything about air pollution in India. The assistant first <b>retrieves</b> facts from a knowledge base, then an <b>LLM</b> writes an answer using only those sources, so every claim can be checked.</p>
+<div class="pipe"><span id="p1">1 · Retrieve</span><span id="p2">2 · Augment prompt</span><span id="p3">3 · Generate</span><span id="p4">4 · Cite</span></div>
+</div></header>
+
+<main class="wrap">
+<div class="card">
+<h2>Your question</h2>
+<textarea id="q" placeholder="e.g. Why is winter air worse, and what mask should I wear?"></textarea>
+<div><button class="go" id="go">Ask</button></div>
+<div class="chips" id="chips"></div>
+</div>
+
+<div class="grid">
+<div class="card"><h2>Answer</h2><div class="ans" id="ans"><span class="mut">The grounded answer will appear here.</span></div><p class="mut" id="note"></p></div>
+<div class="card"><h2>Retrieved sources</h2><div id="srcs"><span class="mut">The top matching passages will show here, ranked by BM25 relevance.</span></div></div>
+</div>
+
+<div class="card">
+<h2>Add your own document</h2>
+<p class="mut" style="margin-top:0">Paste text (separate passages with a blank line). It is added to the knowledge base for this session, so the assistant can answer from it.</p>
+<input id="dt" placeholder="Title, e.g. My city report">
+<textarea id="dx" style="margin-top:8px" placeholder="Paste text here…"></textarea>
+<button class="go" id="add">Add to knowledge base</button> <span class="mut" id="kbn"></span>
+<details style="margin-top:14px"><summary>See the prompt sent to the LLM</summary><pre class="mut" id="prm" style="white-space:pre-wrap;font-size:.8rem"></pre></details>
+</div>
+
+<div class="card"><h2>How it works</h2>
+<p class="mut" style="margin:0">This demo runs retrieval in your browser using BM25 keyword scoring. A production version would use embeddings and a vector database (like FAISS or Chroma) behind a Python API. The answer step is the same: retrieve, place passages in the prompt, instruct the model to cite them and to say when the sources don’t cover the question.</p></div>
+</main>
+<footer><div class="wrap">The knowledge base is a small curated summary for demonstration. Check official sources (CPCB, WHO) for decisions about health.</div></footer>
+
+<script>
+var KB=[
+{t:"What PM2.5 is",s:"General",x:"PM2.5 refers to particles in the air with a diameter of 2.5 micrometres or smaller. They are small enough to travel deep into the lungs and some can pass into the bloodstream, which is why they are considered the most harmful common air pollutant."},
+{t:"WHO guideline values",s:"WHO 2021",x:"The World Health Organization’s 2021 air quality guidelines recommend an annual average PM2.5 of no more than 5 micrograms per cubic metre, and a 24-hour average of no more than 15 micrograms per cubic metre."},
+{t:"India’s national standard",s:"CPCB NAAQS",x:"India’s National Ambient Air Quality Standards set the PM2.5 limit at 40 micrograms per cubic metre as an annual average and 60 micrograms per cubic metre over 24 hours. These limits are considerably higher than the WHO guideline values."},
+{t:"Main pollution sources",s:"General",x:"Major sources of fine particle pollution in Indian cities include vehicle exhaust, industry and power plants, construction and road dust, burning of biomass and waste, crop residue burning in agricultural regions, and the use of solid fuels for household cooking."},
+{t:"Why winter is worse",s:"General",x:"Pollution rises in winter because cold air near the ground can form a temperature inversion that traps pollutants close to the surface, and winds are weak. Crop residue burning and heating fires also add to emissions in many northern regions."},
+{t:"Monsoon and air quality",s:"General",x:"During the monsoon, rain washes particles out of the air and stronger winds disperse pollutants, so PM2.5 levels are typically at their lowest in July and August."},
+{t:"Health effects",s:"General",x:"Long-term exposure to PM2.5 is linked to asthma, chronic obstructive pulmonary disease, heart disease, stroke and lung cancer. Children, older adults, pregnant women and people with existing heart or lung conditions are more vulnerable. In children, pollution can affect lung development."},
+{t:"Masks",s:"General",x:"A well-fitted N95 or FFP2 respirator can filter most fine particles and is the recommended mask on high-pollution days. Cloth masks and loose surgical masks give much less protection against PM2.5. A mask only works if it seals closely around the nose and cheeks."},
+{t:"Indoor air",s:"General",x:"Indoor air can be improved by using a HEPA air purifier sized for the room, keeping windows closed on high-pollution days, avoiding indoor smoke from incense, candles and solid-fuel cooking, and ventilating when outdoor air is cleaner."},
+{t:"India’s AQI categories",s:"CPCB",x:"India’s Air Quality Index uses six categories: Good (0 to 50), Satisfactory (51 to 100), Moderate (101 to 200), Poor (201 to 300), Very Poor (301 to 400) and Severe (401 to 500)."},
+{t:"National Clean Air Programme",s:"MoEFCC",x:"The National Clean Air Programme was launched by the Government of India in 2019 to reduce particulate pollution in cities that repeatedly miss national air quality standards, through city-level action plans and expanded monitoring."},
+{t:"Where to find data",s:"General",x:"Real-time and historical air quality data for Indian cities is available from the Central Pollution Control Board, including its SAMEER mobile app, and from the open data platform OpenAQ."},
+{t:"Exercise on polluted days",s:"General",x:"On days when the AQI is in the Poor category or worse, it is advisable to reduce prolonged outdoor exercise, move workouts indoors, and check the AQI before heading out."}
+];
+var EX=["Why is winter air worse?","Which mask should I wear?","What is India’s PM2.5 limit compared with WHO?","How can I clean my indoor air?","Where can I find real air quality data?"];
+var STOP="a an the and or of to in on for is are was be it that this with as by at from can what which how why do does i my you your me should would about than more".split(" ");
+function tok(s){return s.toLowerCase().replace(/[^a-z0-9. ]/g," ").split(/\s+/).filter(function(w){return w.length>1&&STOP.indexOf(w)<0}).map(function(w){return w.replace(/(ing|es|s)$/,"")})}
+function bm25(q){
+var qt=tok(q),N=KB.length,docs=KB.map(function(d){return tok(d.t+" "+d.x)});
+var avg=docs.reduce(function(a,d){return a+d.length},0)/N,k1=1.5,b=.75;
+return KB.map(function(d,i){
+var dl=docs[i].length,sc=0;
+qt.forEach(function(t){
+var df=docs.filter(function(x){return x.indexOf(t)>=0}).length;if(!df)return;
+var tf=docs[i].filter(function(x){return x===t}).length;if(!tf)return;
+var idf=Math.log(1+(N-df+.5)/(df+.5));
+sc+=idf*tf*(k1+1)/(tf+k1*(1-b+b*dl/avg))});
+return {d:d,score:sc}}).filter(function(r){return r.score>0}).sort(function(a,b){return b.score-a.score}).slice(0,3)}
+function step(n){for(var i=1;i<=4;i++)document.getElementById("p"+i).className=i<=n?"on":""}
+var chips=document.getElementById("chips");
+EX.forEach(function(e){var c=document.createElement("button");c.className="chip";c.textContent=e;c.onclick=function(){document.getElementById("q").value=e;ask()};chips.appendChild(c)});
+function kbn(){document.getElementById("kbn").textContent=KB.length+" passages in knowledge base"}kbn();
+document.getElementById("add").onclick=function(){
+var t=document.getElementById("dt").value.trim()||"My document",x=document.getElementById("dx").value.trim();if(!x)return;
+x.split(/\n\s*\n/).forEach(function(p,i){p=p.trim();if(p)KB.push({t:t+" (part "+(i+1)+")",s:"Your document",x:p})});
+document.getElementById("dx").value="";kbn()};
+document.getElementById("go").onclick=ask;
+async function ask(){
+var q=document.getElementById("q").value.trim();if(!q)return;
+var btn=document.getElementById("go"),ans=document.getElementById("ans"),note=document.getElementById("note"),sr=document.getElementById("srcs");
+btn.disabled=true;note.textContent="";ans.textContent="";sr.textContent="";step(1);
+var hits=bm25(q),mx=hits.length?hits[0].score:1;
+if(!hits.length){var m=document.createElement("span");m.className="mut";m.textContent="No relevant passages found.";sr.appendChild(m)}
+hits.forEach(function(h,i){
+var e=document.createElement("div");e.className="src";
+var m=document.createElement("div");m.className="m";
+var l=document.createElement("b");l.textContent="["+(i+1)+"] "+h.d.t;
+var r=document.createElement("span");r.textContent=h.d.s+" · score "+h.score.toFixed(2);
+m.appendChild(l);m.appendChild(r);
+var p=document.createElement("div");p.textContent=h.d.x;
+var s=document.createElement("div");s.className="sc";s.style.width=Math.round(h.score/mx*100)+"%";
+e.appendChild(m);e.appendChild(p);e.appendChild(s);sr.appendChild(e)});
+step(2);
+var ctx=hits.map(function(h,i){return "["+(i+1)+"] "+h.d.t+" ("+h.d.s+"): "+h.d.x}).join("\n\n");
+var prompt="You are a careful assistant that answers questions about air pollution in India.\nUse ONLY the numbered sources below. Cite them inline like [1] or [2]. If the sources do not contain the answer, say so plainly and do not guess. Keep the answer under 130 words and use plain language.\n\nSOURCES:\n"+(ctx||"(none)")+"\n\nQUESTION: "+q;
+document.getElementById("prm").textContent=prompt;
+var sample=null;try{sample=await claude.use("sample")}catch(e){}
+if(!sample){ans.textContent="The AI step needs this page to be opened in Claude. Retrieval above still works.";btn.disabled=false;return}
+step(3);
+try{
+var res=await sample(prompt,{onText:function(r){ans.textContent=r.text},cache:false,modelTier:"quick"});
+ans.textContent=res.text;step(4);
+}catch(e){ans.textContent="Couldn’t get an answer right now. Please try again in a moment."}
+btn.disabled=false}
+</script>
+</body>
+</html>
